@@ -1,0 +1,61 @@
+name: Deploy DEV (Terraform + OIDC)
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - "*.tf"
+      - ".github/workflows/deploy-dev.yml"
+  push:
+    branches: [master]
+    paths:
+      - "*.tf"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  terraform:
+    name: Terraform Plan & Apply (DEV)
+    runs-on: ubuntu-latest
+    environment: dev
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Authenticate to Snowflake via OIDC
+        uses: snowflakedb/snowflake-actions@v3
+        with:
+          use-oidc: true
+          cli-version: "3.16"
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.x"
+
+      - name: Terraform Init
+        run: terraform init
+
+      - name: Terraform Validate
+        run: terraform validate
+
+      - name: Terraform Plan
+        env:
+          TF_VAR_snowflake_organization_name: ${{ vars.SNOWFLAKE_ORGANIZATION_NAME }}
+          TF_VAR_snowflake_account_name: ${{ vars.SNOWFLAKE_ACCOUNT_NAME }}
+          TF_VAR_snowflake_user: ${{ vars.SNOWFLAKE_USER }}
+        run: terraform plan -var="project_name=TF_DEMO" -var="env_name=DEV" -out=tfplan
+
+      - name: Terraform Apply (on push to master only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        env:
+          TF_VAR_snowflake_organization_name: ${{ vars.SNOWFLAKE_ORGANIZATION_NAME }}
+          TF_VAR_snowflake_account_name: ${{ vars.SNOWFLAKE_ACCOUNT_NAME }}
+          TF_VAR_snowflake_user: ${{ vars.SNOWFLAKE_USER }}
+        run: terraform apply -auto-approve tfplan
