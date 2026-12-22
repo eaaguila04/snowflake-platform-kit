@@ -38,4 +38,5 @@ variable "snowflake_private_key" {
   description = "PEM private key (pass via TF_VAR_snowflake_private_key)"
   type        = string
   sensitive   = true
+  default     = null
 }

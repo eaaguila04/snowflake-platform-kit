@@ -50,7 +50,7 @@ jobs:
           TF_VAR_snowflake_organization_name: ${{ vars.SNOWFLAKE_ORGANIZATION_NAME }}
           TF_VAR_snowflake_account_name: ${{ vars.SNOWFLAKE_ACCOUNT_NAME }}
           TF_VAR_snowflake_user: ${{ vars.SNOWFLAKE_USER }}
-        run: terraform plan -var="project_name=TF_DEMO" -var="env_name=DEV" -out=tfplan
+        run: terraform plan -input=false -var="project_name=TF_DEMO" -var="env_name=DEV" -out=tfplan
 
       - name: Terraform Apply (on push to master only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
