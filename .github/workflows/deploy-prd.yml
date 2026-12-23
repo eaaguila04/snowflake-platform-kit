@@ -1,0 +1,55 @@
+name: Deploy PRD (Terraform + OIDC)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  terraform:
+    name: Terraform Plan & Apply (PRD)
+    runs-on: ubuntu-latest
+    environment: prd
+
+    env:
+      TF_WORKSPACE: snowflake-platform-kit-prd
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Authenticate to Snowflake via OIDC
+        uses: snowflakedb/snowflake-actions@v3
+        with:
+          use-oidc: true
+          cli-version: "3.16"
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.9.x"
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+
+      - name: Terraform Init
+        run: terraform init
+
+      - name: Terraform Validate
+        run: terraform validate
+
+      - name: Terraform Plan
+        env:
+          TF_VAR_snowflake_organization_name: ${{ vars.SNOWFLAKE_ORGANIZATION_NAME }}
+          TF_VAR_snowflake_account_name: ${{ vars.SNOWFLAKE_ACCOUNT_NAME }}
+          TF_VAR_snowflake_user: ${{ vars.SNOWFLAKE_USER }}
+        run: terraform plan -input=false -var="project_name=TF_DEMO" -var="env_name=PRD" -out=tfplan
+
+      - name: Terraform Apply
+        env:
+          TF_VAR_snowflake_organization_name: ${{ vars.SNOWFLAKE_ORGANIZATION_NAME }}
+          TF_VAR_snowflake_account_name: ${{ vars.SNOWFLAKE_ACCOUNT_NAME }}
+          TF_VAR_snowflake_user: ${{ vars.SNOWFLAKE_USER }}
+        run: terraform apply -auto-approve tfplan

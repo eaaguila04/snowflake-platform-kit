@@ -5,7 +5,7 @@ terraform {
     organization = "eaaguila04-org"
 
     workspaces {
-      name = "snowflake-platform-kit-dev"
+      tags = ["snowflake-platform-kit"]
     }
   }
 
